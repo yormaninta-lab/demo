@@ -1,0 +1,93 @@
+_schema-version: "3.2"
+ID: DEMO
+version: 0.0.1
+modules:
+- name: DEMO-destination-content
+  type: com.sap.application.content
+  requires:
+  - name: DEMO-destination-service
+    parameters:
+      content-target: true
+  - name: DEMO_html_repo_host
+    parameters:
+      service-key:
+        name: DEMO_html_repo_host-key
+  - name: uaa_DEMO
+    parameters:
+      service-key:
+        name: uaa_DEMO-key
+  parameters:
+    content:
+      instance:
+        destinations:
+        - Name: demo_DEMO_html_repo_host
+          ServiceInstanceName: DEMO-html5-app-host-service
+          ServiceKeyName: DEMO_html_repo_host-key
+          sap.cloud.service: demo
+        - Authentication: OAuth2UserTokenExchange
+          Name: demo_uaa_DEMO
+          ServiceInstanceName: DEMO-xsuaa-service
+          ServiceKeyName: uaa_DEMO-key
+          sap.cloud.service: demo
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
+- name: DEMO-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: DEMO_html_repo_host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - demo.zip
+      name: demo
+      target-path: resources/
+- name: demo
+  type: html5
+  path: demo
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+resources:
+- name: DEMO-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          existing_destinations_policy: update
+      version: 1.0.0
+    service: destination
+    service-name: DEMO-destination-service
+    service-plan: lite
+- name: DEMO_html_repo_host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: DEMO-html5-app-host-service
+    service-plan: app-host
+- name: uaa_DEMO
+  type: org.cloudfoundry.managed-service
+  parameters:
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: DEMO-xsuaa-service
+    service-plan: application
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
